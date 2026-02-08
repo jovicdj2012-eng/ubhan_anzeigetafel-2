@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Wiener Linien Live Monitor</title>
+<style>
+body {
+    margin: 0;
+    background: #111;
+    font-family: Arial, sans-serif;
+    color: white;
+}
+.container {
+    width: 500px;
+    margin: auto;
+    padding: 20px;
+}
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+.weather, .clock {
+    background: #222;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 18px;
+}
+.title {
+    text-align: center;
+    margin-bottom: 20px;
+}
+.title h1 {
+    margin: 0;
+    font-size: 32px;
+}
+.title h2 {
+    margin: 5px 0 0 0;
+    font-weight: normal;
+}
+.panel {
+    background: #2b2b2b;
+    border-radius: 15px;
+    padding: 20px;
+}
+.header-line {
+    font-size: 22px;
+    margin-bottom: 15px;
+    font-weight: bold;
+}
+.departure {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #444;
+}
+.line-box {
+    background: #d60000;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-weight: bold;
+}
+.minutes {
+    color: orange;
+    font-size: 20px;
+    font-weight: bold;
+}
+.footer {
+    text-align: center;
+    margin-top: 15px;
+    font-size: 14px;
+    color: #aaa;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+    <div class="topbar">
+        <div class="weather" id="weather">🌤 Wien --°C</div>
+        <div class="clock" id="clock">--:--</div>
+    </div>
+
+    <div class="title">
+        <h1>Wiener Linien</h1>
+        <h2>U1 Oberlaa → Oberlaa</h2>
+    </div>
+
+    <div class="panel">
+        <div class="header-line">Nächste Abfahrten</div>
+        <div class="departure">
+            <div><div class="line-box">U1</div> Oberlaa</div>
+            <div class="minutes" id="t1">–</div>
+        </div>
+        <div class="departure">
+            <div><div class="line-box">U1</div> Oberlaa</div>
+            <div class="minutes" id="t2">–</div>
+        </div>
+        <div class="departure">
+            <div><div class="line-box">U1</div> Oberlaa</div>
+            <div class="minutes" id="t3">–</div>
+        </div>
+        <div class="departure">
+            <div><div class="line-box">U1</div> Oberlaa</div>
+            <div class="minutes" id="t4">–</div>
+        </div>
+    </div>
+
+    <div class="footer">Aktualisierung alle 10 Sekunden</div>
+
+</div>
+
+<script>
+// Uhr aktualisieren
+function updateClock() {
+    const now = new Date();
+    document.getElementById("clock").innerText =
+        now.getHours().toString().padStart(2,"0") + ":" +
+        now.getMinutes().toString().padStart(2,"0");
+}
+
+// Live-Abfahrten abrufen
+async function updateTimes() {
+    try {
+        const stopId = "4134"; // Oberlaa Stop-ID
+        const url = `https://www.wienerlinien.at/ogd_realtime/monitor?rbl=${stopId}`;
+        const response = await fetch(url);
+        const data = await response.json();
+
+        const lines = data.data.monitors[0].lines;
+        const u1 = lines.find(line => line.name === "U1");
+
+        if (!u1) return;
+
+        const departures = u1.departures.departure.slice(0,4);
+
+        for (let i = 0; i < 4; i++) {
+            const min = departures[i]?.departureTime?.countdown;
+            document.getElementById("t"+(i+1)).innerText = min !== undefined ? min + " min" : "–";
+        }
+
+    } catch (err) {
+        console.error("Fehler beim Laden der Live-Daten:", err);
+    }
+}
+
+// Wetter abrufen (OpenWeatherMap)
+async function updateWeather() {
+    try {
+        const apiKey = "b38d53d7a0b04c3f8e6b1f7d1e2f5a0a"; // Beispiel-Key, du kannst deinen eigenen nehmen
+        const city = "Wien,AT";
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric&lang=de`;
+        const response = await fetch(url);
+        const data = await response.json();
+        const temp = Math.round(data.main.temp);
+        document.getElementById("weather").innerText = `🌤 Wien ${temp}°C`;
+    } catch(err) {
+        console.error("Fehler beim Laden des Wetters:", err);
+    }
+}
+
+// Intervalle
+setInterval(updateTimes, 10000);
+setInterval(updateClock, 1000);
+setInterval(updateWeather, 600000); // Wetter alle 10 Minuten
+
+// Erstmaliges Laden
+updateTimes();
+updateClock();
+updateWeather();
+</script>
+</body>
+</html>
+
